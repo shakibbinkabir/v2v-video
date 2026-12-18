@@ -1,0 +1,16 @@
+# Keys, interviews and results stay on your computer. Never force-add these.
+.env
+.env.*
+!.env.example
+input/*
+!input/README.md
+output/*
+!output/README.md
+work/
+fonts/*
+!fonts/README.md
+__pycache__/
+*.pyc
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python v2v.py doctor)", "Bash(python v2v.py prep:*)", "Bash(python v2v.py look:*)", "Bash(python v2v.py pauses:*)", "Bash(python v2v.py build:*)", "Bash(python v2v.py render:*)",
+      "Bash(python3 v2v.py doctor)", "Bash(python3 v2v.py prep:*)", "Bash(python3 v2v.py look:*)", "Bash(python3 v2v.py pauses:*)", "Bash(python3 v2v.py build:*)", "Bash(python3 v2v.py render:*)"
+    ],
+    "deny": ["Read(./.env)", "Edit(./.env)", "Write(./.env)"]
+  }
+}

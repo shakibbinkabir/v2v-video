@@ -1,0 +1,18 @@
+*{box-sizing:border-box;margin:0;padding:0} html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:"V2V Bangla",sans-serif;color:#fff}
+/* Safe area: the apps cover y<230, y>1440 and the right edge. Everything that must be read stays inside. */
+#tag{position:absolute;left:60px;top:232px;height:66px;display:flex;align-items:center;gap:22px;font-size:42px;font-weight:700} #tag i{font-style:normal;color:var(--soft);font-weight:400}
+#win{position:absolute;left:0;top:322px;width:1080px;height:860px;overflow:hidden;background:#0d1a2c} #push{position:absolute;inset:0;transform-origin:68% 42%} #plate{position:absolute;left:0;top:0;width:1080px;height:860px}
+.shade{position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,rgba(13,26,44,.88) 0,rgba(13,26,44,.62) 38%,rgba(13,26,44,0) 62%)}
+#bar{position:absolute;left:0;top:1182px;width:1080px;height:8px;background:var(--accent);transform-origin:0 50%}
+.cap{position:absolute;left:60px;top:1216px;width:860px} .bn{font-size:63px;line-height:1.3;font-weight:700;letter-spacing:-.5px} .bn b,.big b{color:var(--hot)} .en{margin-top:12px;font-size:38px;line-height:1.25;color:#C6D2E1;font-family:"Segoe UI","Helvetica Neue","Noto Sans",sans-serif;font-weight:500}
+#hook{position:absolute;left:60px;top:500px;width:900px} #hook span{display:block;width:max-content;font-size:92px;font-weight:700;line-height:1.22;padding:2px 26px 10px;background:var(--bg)} #hook span:last-child{background:var(--accent);margin-top:10px}
+#low{position:absolute;left:0;bottom:70px;background:#fff;color:var(--bg);padding:18px 40px 22px 60px;border-left:14px solid var(--accent)} #low h2{font-size:66px;line-height:1.2} #low p{font-size:36px;color:#3C526F}
+.panel{position:absolute;inset:0;opacity:0;background:var(--paper)} .panel svg{position:absolute;inset:0}
+.stack{position:absolute;left:60px;top:150px;width:340px;height:620px} .stack h2{position:absolute;left:0;top:0;font-size:120px;line-height:1.1} .brick{position:absolute;left:0;width:300px;height:62px;background:var(--accent);border-radius:6px;transform-origin:0 100%}
+.swap{position:absolute;left:60px;bottom:64px;display:flex;align-items:center;gap:22px;font-size:54px;font-weight:700} .swap span{padding:8px 28px 16px;border-radius:10px;background:#fff;color:var(--bg)} .swap .to{background:var(--accent);color:#fff}
+.icon{position:absolute;left:46px;top:200px;width:420px;height:420px}
+.big{position:absolute;inset:0;opacity:0;background:rgba(20,38,63,.74);padding:230px 60px 0} .big div{font-size:138px;font-weight:700;line-height:1.3} .big p{margin-top:40px;font:600 46px "Segoe UI","Helvetica Neue","Noto Sans",sans-serif}
+.draw,.way,.arr{stroke-dasharray:1 2}
+#wave{position:absolute;left:0;top:1470px}
+#end{position:absolute;inset:0;opacity:0;background:#fff;color:var(--bg);text-align:center} #end img{position:absolute;left:240px;top:330px;width:600px} #end h1{position:absolute;left:0;width:1080px;top:880px;font-size:76px} #end p{position:absolute;left:90px;width:900px;top:1006px;font-size:40px;line-height:1.4;color:#3C526F} #end a{position:absolute;left:50%;top:1190px;transform:translateX(-50%);white-space:nowrap;font-size:58px;font-weight:700;background:var(--accent);color:#fff;padding:18px 54px 28px;border-radius:16px}

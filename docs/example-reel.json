@@ -1,0 +1,31 @@
+{
+  "//": "An invented story, to show every setting. Not a real person.",
+  "place": "নমুনা গ্রাম",
+  "hook": { "lines": ["ধার বন্ধ।", "দোকান শুরু।"], "until": 1.5 },
+  "name": { "title": "নমুনা নাম", "sub": "সবজি বিক্রেতা, নমুনা গ্রাম", "from": ["start", 1.6], "to": ["walk", 0.0] },
+  "segments": [
+    { "id": "start", "in": 4.60, "out": 7.75,
+      "picture": [{ "from": null, "crop": [880, 701, 400, 10] }],
+      "captions": [{ "bn": "*তিন কেজি সবজি*|দিয়ে শুরু করেছিলাম।", "en": "I started with three kilos of vegetables." }] },
+    { "id": "walk", "in": 8.45, "out": 11.40,
+      "picture": [{ "from": null, "crop": [880, 701, 400, 10] }],
+      "graphic": { "type": "route", "items": ["plant", "cart"] },
+      "captions": [{ "bn": "*গ্রামে গ্রামে*|ঘুরে বেচতাম।", "en": "I carried them from village to village." }] },
+    { "id": "debt", "in": 12.20, "out": 16.60,
+      "picture": [{ "from": null, "crop": [880, 701, 400, 10] }],
+      "graphic": { "type": "stack", "label": "ধার", "count": 5 },
+      "captions": [{ "bn": "প্রতি সপ্তাহে *ধার*|বাড়তেই থাকল।", "en": "Every week the debt kept growing." }] },
+    { "id": "shop", "in": 17.40, "out": 21.50,
+      "picture": [{ "from": 0.5, "crop": [880, 701, 0, 10], "for": 1.5, "clean_until": 3.0 }, { "from": null, "crop": [880, 701, 400, 10] }],
+      "graphic": { "type": "swap", "a": "ধার", "b": "দোকান" },
+      "captions": [{ "at": 0, "bn": "ধার নেওয়া *বন্ধ* করলাম,", "en": "So I stopped borrowing," }, { "at": 1.9, "bn": "খুললাম|একটা *ছোট দোকান।*", "en": "and opened a small shop." }] },
+    { "id": "book", "in": 22.30, "out": 25.40,
+      "picture": [{ "from": null, "crop": [880, 701, 400, 10] }],
+      "graphic": { "type": "icon", "icon": "book" },
+      "captions": [{ "bn": "এখন প্রতিটা বিক্রির|*হিসাব* রাখি।", "en": "Now I keep a book of every sale." }] },
+    { "id": "end", "in": 26.10, "out": 28.10,
+      "picture": [{ "from": null, "crop": [880, 701, 400, 10] }],
+      "graphic": { "type": "bigtext", "lines": [{ "text": "আমরাও", "at": 0.1 }, { "text": "*পারি।*", "at": 0.8 }], "en": "We can do this too." } }
+  ],
+  "post": "নমুনা গল্প।\n\nA sample story."
+}
