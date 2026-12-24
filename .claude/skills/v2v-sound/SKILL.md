@@ -55,8 +55,16 @@ In `reel.json`, for the whole reel and, where a line differs, inside its segment
 | harsh or shouting | `equalizer=f=3000:t=q:w=1:g=-2` |
 | sharp "s" | `deesser` |
 | mains hum: thin steady lines at 50, 100, 150 Hz | `bandreject=f=50:w=4` and its multiples |
-| a horn or whistle: steady level stripes | more `denoise` on that line, no boost there, and a cut where the stripes are |
+| a horn or whistle: steady level stripes | see "A horn behind the voice" |
+| the end of someone else's word at the start of a line | move `in`, or silence it: `afade=t=in:st=0.22:d=0.05` |
 | crackle, clipped peaks | `adeclick`, `adeclip` |
+
+**A horn behind the voice.** A horn holds one pitch; a voice moves. So it can be cut out almost without touching her:
+1. Raise `denoise` on that line only.
+2. From `raw48.wav`, find the horn's pitch, its overtones (even steps, for example 232, 464, 696 Hz) and when it starts and stops in the line.
+3. Cut only the overtones where the horn is louder than she is, usually above 1800 Hz, very narrowly, and only while it sounds. One of these for each overtone, joined with commas:
+   `equalizer=f=2552:t=h:w=50:g=-20:enable='between(t,0.55,2.0)'`
+4. Check that her voice between 100 and 1700 Hz changed by less than 0.2 dB, and that no other line changed at all.
 
 If a line is still poor, look for the same thought said in a cleaner moment. A better take beats any filter.
 
@@ -85,6 +93,8 @@ Restraint: her voice is the reel. Everything added must have a reason on screen.
 **Music** is added in the app when posting. Do not put music in the reel unless the user asks and gives you a track they may use.
 
 ## 3. Check
+**Before you change a version the user likes, copy its `output/<video>/`, `reel.json`, `cut.json`, `picture.mp4` and `assets/` to a backup folder outside the kit**, so you can go back.
+
 1. `mix`, then `sound`. Every line: is the gap better than recorded, are neighbours close, is every added sound well below the voice?
 2. Look at `check_sound.png` for anything that stands out between words.
 3. Make a short before and after clip of the worst line, and ask the user to listen with headphones: does her voice sound natural, is any word damaged, are the paper sounds too much? Change what they say and run `mix` again.
