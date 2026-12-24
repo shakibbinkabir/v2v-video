@@ -24,6 +24,7 @@ One interview in, one 9:16 reel out: about 35 seconds, a real woman's story in h
 On a new computer, or when the user says "set up": run `python v2v.py setup`. It downloads the cut-out model, makes an empty `.env` if there is none, and checks everything. Then do the rest for them, one MISS line at a time:
 - **A program is missing:** say what you will install and why, get a yes, run the command shown, and ask them to reopen the terminal if it is still not found. If Python itself is missing, install that first.
 - **The key:** they move their old `.env` into this folder, or paste the key into the new one. You never open it.
+- **The noise remover:** follow "Set up" in the `v2v-sound` skill. It tells you which file suits this computer.
 - Run `doctor` until it says Ready, then tell them to put a video in `input/`.
 
 On other days, `python v2v.py doctor` is enough.
@@ -73,6 +74,8 @@ A story that works, 30 to 40 s of speech in 9 to 13 segments:
 - **story**: everything the design team needs to make statics without watching the video. In this order: her name, trade and place; four short quotes in her exact words that would each fit on a poster; the full story in Bangla, start to end, including parts the reel left out; the same in English; and a "check before posting" list of anything unclear or easy to get wrong. Only what she said.
 
 ### 6. Build, check, render
+**Sound is part of the build.** After the first `build`, follow the `v2v-sound` skill for this recording, before rendering.
+
 1. `python v2v.py build <video>`. The first build cuts her out frame by frame, about 10 minutes for a 35-second reel (run it in the background and tell the user). It is saved, so later builds are quick. Fix every LINT and NOTE, or be able to say why it stays.
 2. `python v2v.py audit <video> --consent` (the same consent). Compare every line with your captions. A clipped word or a stray syllable: move the cut and build again. One audit per version; it uses the quota.
 3. `python v2v.py render <video>` takes a few minutes.
@@ -83,7 +86,7 @@ Loudness should read -14 LUFS, with the peak at or below -1 dBFS.
 ### 7. Hand over
 Say where the draft, cover, post text, story and transcript are (`output/<video>/`), what the reel says from start to end, and what the user must check: a Bangla speaker listens to all of it; she sees it and agrees; any line you were unsure about. Remind them to add music in the app when posting, since the reel has none. Then wait for changes or a yes, and only then offer the next video.
 
-**Changes:** edit `reel.json`, then build and render again. Never transcribe the same video twice; the transcript is saved.
+**Changes:** edit `reel.json`, then build and render again. If only the sound changed, `python v2v.py mix <video>` is enough. Never transcribe the same video twice; the transcript is saved.
 
 ## The look stays the same
 Do not restyle. The design matches the team's static posters. Colours, logos, end card and hashtags live in `brand/`; change them only when the user asks. **Both logos must be on every reel**: V2V top left, Plan International top right, transparent, never recoloured or stretched.

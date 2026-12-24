@@ -14,7 +14,7 @@ Made for [Voice to Venture Bridge](https://v2vbridge.capec.consulting/), where y
 3. **Add the key.** Used the kit before? Move your old `.env` file into the folder. New? Skip this; Claude will show you. [How to get a Gemini key, and why billing must be on](docs/GEMINI_KEY.md).
 4. **Open a terminal in the folder, type `claude`, then type: set up**
 
-Claude checks the computer, asks before installing whatever is missing (Python, Node.js, FFmpeg), downloads the tool that cuts her out of the background (176 MB, once), and tells you when it is ready.
+Claude checks the computer, asks before installing whatever is missing (Python, Node.js, FFmpeg), downloads the tools that cut her out of the background (176 MB) and remove noise from her voice (about 30 MB), once, and tells you when it is ready.
 
 <details><summary>Set up without Claude</summary>
 
@@ -22,6 +22,8 @@ Install [Python](https://python.org) 3.9 or newer, [Node.js](https://nodejs.org)
 ```
 python v2v.py setup
 ```
+The noise remover is a separate download: see "Set up" in `.claude/skills/v2v-sound/SKILL.md`.
+
 On Mac and Linux, type `python3` instead of `python`.
 </details>
 
@@ -39,7 +41,7 @@ Claude looks at the footage, asks about consent, transcribes the interview and s
 - `..._transcript.txt`: every line of the reel with times, then the full interview, in Bangla and English
 - `..._story.txt`: her whole story and short quotes, for making statics
 
-To change something, just say it: "start with a different line", "leave out the line about the loan". For the next video, say **next one**.
+To change something, just say it: "start with a different line", "leave out the line about the loan", "the sound is noisy". For the next video, say **next one**.
 
 ## Before you post
 
@@ -66,15 +68,15 @@ The logos, colours, end card and hashtags are in `brand/`. Every reel uses them.
 | Folder | What | Uploaded to GitHub? |
 |---|---|---|
 | `input/`, `work/`, `output/`, `.env` | your videos, transcripts, reels and key | never |
-| `.claude/skills/v2v-reel/` | the instructions Claude follows | yes |
+| `.claude/skills/` | the instructions Claude follows: `v2v-reel` for the reel, `v2v-sound` for the sound | yes |
 | `docs/` | guides: key, consent, the settings file | yes |
 | `v2v.py`, `lib/` | the tool | yes |
-| `brand/`, `sounds/`, `fonts/` | logos and colours, two sound effects, three free fonts | yes |
+| `brand/`, `sounds/`, `fonts/` | logos and colours, three sound effects, three free fonts | yes |
 
 The sound of each interview is sent to Google Gemini for the transcript. Claude Code sends Anthropic the frames and text it reads. Everything else happens on your computer.
 
 ## Credits
 
-Graphics are rendered with [HyperFrames](https://www.npmjs.com/package/hyperframes) and [GSAP](https://gsap.com). The background is removed with [U²-Net](https://github.com/xuebinqin/U-2-Net) through [rembg](https://github.com/danielgatis/rembg)'s model file. Sounds and fonts are listed in `sounds/CREDITS.md` and `fonts/CREDITS.md`.
+Graphics are rendered with [HyperFrames](https://www.npmjs.com/package/hyperframes) and [GSAP](https://gsap.com). The background is removed with [U²-Net](https://github.com/xuebinqin/U-2-Net) through [rembg](https://github.com/danielgatis/rembg)'s model file. Noise is removed with [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet). Sounds and fonts are listed in `sounds/CREDITS.md` and `fonts/CREDITS.md`.
 
 The Plan International logo belongs to Plan International and the V2V logo to CapeC. They are here for this project's reels only. The way of working draws on two open-source Claude skills, video-use and ghost-editor (both MIT).

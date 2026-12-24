@@ -1,4 +1,4 @@
-"""reel.json -> her moving cut-out, the photo clips, the halftone backdrop, assets/voice.wav and cut.json (timings)."""
+"""reel.json -> her moving cut-out, the photo clips, the halftone backdrop and cut.json (timings)."""
 import array, hashlib, json, math, re, wave
 from .util import FPS, MATTE_FILE, ROOT, WIN_H, WIN_W, die, ff, ff_log, hyperframes, load, save
 
@@ -61,7 +61,7 @@ def halftone(d, src, reel, info):
 
 def cut(d):
     reel, info = load(d / 'reel.json', 'Write it first (see docs/REEL_JSON.md).'), load(d / 'info.json', 'Run prep first.'); check(reel, info)
-    src = ROOT / info['source']; A, S = d / 'assets', d / 'parts'; A.mkdir(exist_ok=True); S.mkdir(exist_ok=True); t = 0; out = []; pics = []; auds = []; halftone(d, src, reel, info)
+    src = ROOT / info['source']; A, S = d / 'assets', d / 'parts'; A.mkdir(exist_ok=True); S.mkdir(exist_ok=True); t = 0; out = []; pics = []; halftone(d, src, reel, info)
     for sg in reel['segments']:
         k, a = sg['id'], sg['in']; n = round((sg['out'] - a) * FPS); done = 0
         for j, p in enumerate(sg['picture']):
@@ -75,12 +75,6 @@ def cut(d):
                 ff('-ss', f"{p['from']:.4f}", '-t', f'{need / slow + .2:.4f}', '-i', src, '-an', '-vf', f'crop={w}:{h}:{x}:{y},hqdn3d=1.5:1.5:3:3,scale={WIN_W}:{WIN_H}:flags=lanczos,unsharp=5:5:0.55,setpts={slow:.4f}*(PTS-STARTPTS),fps={FPS},tpad=stop_mode=clone:stop_duration=1,setsar=1',
                    '-frames:v', m, '-c:v', 'libx264', '-crf', 14, '-pix_fmt', 'yuv420p', '-g', 15, A / name); pic['photo'] = name
             pics.append(pic); done += m
-        dur = n / FPS; raw, f = S / f'{k}_raw.wav', S / f'{k}.wav'
-        ff('-ss', f'{a:.4f}', '-t', f'{dur:.4f}', '-i', src, '-vn', '-ac', 1, '-ar', 48000, '-af', 'highpass=f=95,afftdn=nr=14:nf=-50:tn=1,equalizer=f=3200:t=q:w=1.2:g=2.5,lowpass=f=12000', raw)
-        s, _ = samples(raw); blocks = sorted(rms(s[i:i + 960]) for i in range(0, len(s) - 960, 960)); loud = blocks[int(len(blocks) * .6):] or [1]
-        gain = max(-12, min(30, -17 - db(sum(loud) / len(loud))))                                        # every line ends up equally loud
-        ff('-i', raw, '-af', f'volume={gain:.2f}dB,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,alimiter=limit=0.85,afade=t=in:d=0.03,afade=t=out:st={dur - .04:.4f}:d=0.04,apad,atrim=0:{dur:.5f}', f)
-        auds.append(f); out.append({'id': k, 't': round(t / FPS, 4), 'd': round(dur, 4)}); t += n
-    tail = round(ENDCARD * FPS); ff('-f', 'lavfi', '-t', tail / FPS, '-i', 'anullsrc=r=48000:cl=mono', S / 'tail.wav')
-    (S / 'a.txt').write_text(''.join(f"file '{f.name}'\n" for f in auds + [S / 'tail.wav']), encoding='utf-8'); ff('-f', 'concat', '-safe', 0, '-i', S / 'a.txt', '-c:a', 'pcm_s16le', A / 'voice.wav')
+        out.append({'id': k, 't': round(t / FPS, 4), 'd': round(n / FPS, 4)}); t += n
+    tail = round(ENDCARD * FPS)
     c = {'segs': out, 'pics': pics, 'speech': round(t / FPS, 4), 'total': round((t + tail) / FPS, 4)}; save(d / 'cut.json', c); return c

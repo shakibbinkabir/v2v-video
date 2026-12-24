@@ -10,13 +10,15 @@
   python v2v.py build <video>              cut picture and voice, write the graphics (reads work/<video>/reel.json)
   python v2v.py audit <video> --consent    Gemini listens to the finished voice cut and reports clipped words
   python v2v.py render <video>             the finished draft, cover, post text, story, transcript and check sheets
+  python v2v.py sound <video>              measure the voice, the noise and the added sounds, line by line
+  python v2v.py mix <video>                redo only the sound, on the picture already rendered (seconds, not minutes)
   python v2v.py texts <video>              only the text files again, after a wording change
 """
 import hashlib, json, re, shutil, subprocess, sys, urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 for s in (sys.stdout, sys.stderr): s.reconfigure(encoding='utf-8', errors='replace')          # Bangla prints on Windows too
-from lib import compose as C, cut as K, gemini as G
+from lib import compose as C, cut as K, gemini as G, sound as Z
 from lib.util import FPS, HYPERFRAMES, MATTE_FILE, MATTE_SHA, MATTE_URL, ROOT, die, env, ff, ff_log, gemini_key, hyperframes, load, probe, save, slugs, work
 
 def doctor(*_):
@@ -31,6 +33,7 @@ def doctor(*_):
     print('Gemini key'); row(gemini_key(), '.env has a key', 'copy .env.example to .env and paste the key after GEMINI_API_KEY= (docs/GEMINI_KEY.md)')
     row(env('GEMINI_BILLING').lower() in ('yes', 'true', '1'), 'GEMINI_BILLING=yes (billing is on for this key)', 'a free key must not be used for personal stories; see docs/GEMINI_KEY.md')
     print('Cut-out model'); row(MATTE_FILE.exists(), 'background remover (176 MB, runs on this computer)', 'python v2v.py setup')
+    print('Noise remover'); row(Z.tool(), 'DeepFilterNet (runs on this computer)', 'ask Claude to set up: .claude/skills/v2v-sound/SKILL.md, "Set up"')
     print('Brand'); b = load(ROOT / 'brand/brand.json'); [row((ROOT / 'brand' / b[k]).exists(), f'brand/{b[k]}', 'put the logo file back') for k in ('logo', 'partner_logo')]
     print('Videos'); vs = slugs(); row(vs, f'{len(vs)} in input/', 'put interview videos in the input folder'); [print(f'          {s}   ({p.name})') for s, p in vs.items()]
     print('\nReady.' if ok else '\nFix the MISS lines, then run doctor again.'); sys.exit(0 if ok else 1)
@@ -52,6 +55,7 @@ def setup(*_):
 def prep(slug, *_):
     d = work(slug); src = slugs().get(slug) or die('put the video in input/'); i = probe(src)
     if not i['audio']: die(f'{src.name} has no sound')
+    [(d / f).unlink(missing_ok=True) for f in ('raw48.wav', 'clean48.wav')]                             # a new video needs its own cleaned sound
     use = src
     if i['rot'] or i['hdr'] or i['codec'] != 'h264' or abs(i['fps'] - FPS) > .01 or max(i['w'], i['h']) > 1920:      # one clean 30 fps copy, so every time in reel.json means the same frame
         use = d / 'source.mp4'; tone = 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,' if i['hdr'] else ''
@@ -84,7 +88,7 @@ def pauses(slug, *rs):
     for r in rs: a, _, b = r.partition('-'); print(f'{r}:  ' + '  '.join(f'{t:.2f}s ({v} dB)' for v, t in K.pauses(d / 'audio.wav', float(a), float(b))))
 
 def build(slug, *_):
-    d = work(slug); c = K.cut(d); warn = C.compose(d); print(f"speech {c['speech']:.1f}s + end card = {c['total']:.1f}s"); [print(f"  {s['t']:6.2f}s  {s['d']:5.2f}s  {s['id']}") for s in c['segs']]
+    d = work(slug); c = K.cut(d); warn = C.compose(d); reel = load(d / 'reel.json'); Z.voice(d, reel, c); print(f"speech {c['speech']:.1f}s + end card = {c['total']:.1f}s"); [print(f"  {s['t']:6.2f}s  {s['d']:5.2f}s  {s['id']}") for s in c['segs']]
     if not 20 <= c['speech'] <= 60: warn.append(f"speech is {c['speech']:.0f}s; 30 to 45 s works best")
     r = hyperframes(['lint'], d); bad = [l for l in (r.stdout + r.stderr).splitlines() if '✗' in l]; [print('  LINT ' + l.strip()) for l in bad]; [print('  NOTE ' + w) for w in warn]
     if bad: die('fix the LINT lines before rendering')
@@ -92,6 +96,17 @@ def build(slug, *_):
 def audit(slug, *flags):
     consent(flags); d = work(slug); (d / 'assets/voice.wav').exists() or die('run build first'); m, es = G.audit(d); print(f'checked by {m}')
     for x in es: print(f"{x['s']:5.1f}-{x['e']:5.1f}  {x['bn']} || {x['en']}" + (f"   !! {x['problem']}" if x['problem'] else ''))
+
+def sound(slug, *_):
+    d = work(slug); Z.report(d, load(d / 'reel.json', 'Write it first.'), load(d / 'cut.json') if (d / 'cut.json').exists() else None)
+
+def mix(slug, *_):
+    """new sound on the picture that is already rendered"""
+    d = work(slug); reel = load(d / 'reel.json', 'Write it first.'); c = load(d / 'cut.json', 'Run build first.')
+    if [(s['id'], round((s['out'] - s['in']) * FPS)) for s in reel['segments']] != [(s['id'], round(s['d'] * FPS)) for s in c['segs']]: die('the lines have changed since the last build. Run build and render instead.')
+    Z.voice(d, reel, c)
+    if (d / 'picture.mp4').exists(): finish(slug)
+    else: Z.mix(d, reel, c); print('sound is ready; run render for the picture')
 
 def texts(slug, *_):
     """the written files that go with the reel: post caption, story, transcript"""
@@ -115,12 +130,12 @@ def render(slug, *_):
         r = hyperframes(['render', '-o', 'picture.mp4'], d)
         if pic.exists(): break
     if not pic.exists(): die('the render failed:\n' + (r.stdout + r.stderr)[-1500:])
-    O = ROOT / 'output' / slug; O.mkdir(parents=True, exist_ok=True); out = O / f'{slug}_DRAFT.mp4'; sfx = json.loads((d / 'sfx.json').read_text()); ins = []; fs = ['[0]aformat=channel_layouts=stereo[v]']
-    for j, (n, t, db) in enumerate(sfx, 1):
-        f = ROOT / 'sounds' / f'{n}.wav'; f.exists() or die(f'no sound called {n}'); ins += ['-i', f]; fs.append(f'[{j}]aformat=channel_layouts=stereo,volume={db}dB,adelay={round(t * 1000)}:all=1[s{j}]')
-    ff('-i', d / 'assets/voice.wav', *ins, '-filter_complex', ';'.join(fs) + ';[v]' + ''.join(f'[s{j}]' for j in range(1, len(sfx) + 1)) + f'amix=inputs={len(sfx) + 1}:duration=first:normalize=0[o]', '-map', '[o]', '-ar', 48000, d / 'assets/mix.wav')
-    log = ff_log('-i', d / 'assets/mix.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json', '-f', 'null', '-'); m = json.loads(log[log.rindex('{'):log.rindex('}') + 1])
-    ff('-i', d / 'assets/mix.wav', '-af', f"loudnorm=I=-14:TP=-1.5:LRA=9:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", '-ar', 48000, d / 'assets/master.wav')
+    finish(slug)
+
+def finish(slug):
+    """picture.mp4 + the sound -> the draft, the cover, the text files and the check sheets"""
+    d = work(slug); cutd = load(d / 'cut.json', 'Run build first.'); reel = load(d / 'reel.json'); pic = d / 'picture.mp4'; O = ROOT / 'output' / slug; O.mkdir(parents=True, exist_ok=True); out = O / f'{slug}_DRAFT.mp4'
+    Z.mix(d, reel, cutd)
     ff('-i', pic, '-i', d / 'assets/master.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', 17, '-maxrate', '12M', '-bufsize', '24M', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', out)
     ff('-ss', reel.get('cover', 0), '-i', out, '-frames:v', 1, '-q:v', 2, O / f'{slug}_cover.jpg')
     texts(slug)
@@ -132,7 +147,7 @@ def render(slug, *_):
     print(f"{i['w']}x{i['h']}, {i['dur']:.1f}s, {out.stat().st_size / 1e6:.0f} MB, loudness {re.findall(r'I:\s+(-?[\d.]+) LUFS', log)[-1]} LUFS (target -14), peak {re.findall(r'Peak:\s+(-?[\d.]+)', log)[-1]} dBFS" + (f', BLACK at {black}' if black else ''))
     print(f'look at these before showing the user:\n  work/{slug}/check_cuts.jpg  (the frame before, on and after every cut)\n  work/{slug}/check_all.jpg   (the whole reel)\nfiles: ' + ', '.join(p.relative_to(ROOT).as_posix() for p in sorted(O.iterdir())))
 
-CMDS = {f.__name__: f for f in (setup, doctor, prep, transcribe, look, pauses, build, audit, texts, render)}
+CMDS = {f.__name__: f for f in (setup, doctor, prep, transcribe, look, pauses, build, sound, mix, audit, texts, render)}
 if __name__ == '__main__':
     a = sys.argv[1:]
     if not a or a[0] not in CMDS: sys.exit(__doc__)

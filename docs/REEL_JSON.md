@@ -13,7 +13,8 @@ One file per video, at `work/<video>/reel.json`. It holds every editing decision
   "story": "...",                                    // the whole story, for making statics
   "cover": 18.0,                                     // second of the finished reel to use as the cover; default 0
   "credit": "...", "hashtags": "#...",               // optional; defaults are in brand/brand.json
-  "sfx": [{ "sound": "paper-flip", "at": ["segment id", 0], "db": -16 }]   // optional; [] for none
+  "sound": { "denoise": 20, "filter": "highpass=f=85" },   // cleaning; a segment can have its own
+  "ambience": [ ... ], "sfx": [ ... ]                      // natural and paper sounds; all three: .claude/skills/v2v-sound/SKILL.md
 }
 ```
 

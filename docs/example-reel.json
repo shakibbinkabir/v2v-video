@@ -2,6 +2,13 @@
   "//": "An invented person and story, to show every setting.",
   "name": "নমুনা, সবজি বিক্রেতা",
   "backdrop": { "at": 1.0, "crop": [521, 478, 300, 0] },
+  "sound": { "denoise": 20, "filter": "highpass=f=85" },
+  "ambience": [{ "from": 6.5, "to": 8.0, "at": ["shop", 0], "for": 2.0, "db": -37 }],
+  "sfx": [
+    { "sound": "paper-riffle", "at": ["start", 0.35], "lead": 0.1, "db": -25 },
+    { "sound": "paper-flip", "at": ["debt", 0], "lead": 0.1, "db": -27, "pitch": 1.06 },
+    { "sound": "paper-flip", "at": ["end", 0], "db": -18 }
+  ],
   "segments": [
     { "id": "start", "in": 0.5, "out": 2.5,
       "picture": [{ "from": null, "crop": [518, 478, 330, 0] }],

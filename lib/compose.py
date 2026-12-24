@@ -74,8 +74,6 @@ const TOTAL={T},END={END};
 {chr(10).join(js)}
 window.__timelines["main"]=tl;
 </script></body></html>''', encoding='utf-8')
-    sfx = [[x['sound'], at(*x['at']), x.get('db', -17)] for x in reel['sfx']] if 'sfx' in reel else [['paper-flip', END, -16]]
-    (d / 'sfx.json').write_text(json.dumps(sfx), encoding='utf-8')
     for f in ('post', 'story'):
         if not reel.get(f): warn.append(f'reel.json has no "{f}" text yet')
     if reel.get('post') and 'plan international' not in reel['post'].lower(): warn.append('the post text must mention Plan International Bangladesh')
