@@ -1,14 +1,12 @@
 {
- "logo": "logo.jpg",
- "tag": { "series": "উদ্যোক্তার গল্প", "place": "সাতক্ষীরা" },
+ "logo": "logo.png",
+ "partner_logo": "plan.png",
+ "partner_name": "Plan International Bangladesh",
  "end": {
-  "title": "ভয়েস টু ভেঞ্চার ব্রিজ",
   "credit": "সাক্ষাৎকার ও ভিডিও:|সাতক্ষীরার কিশোর-কিশোরী নির্মাতারা",
+  "partner": "সহযোগিতায়",
   "cta": "গল্পটি শেয়ার করুন"
  },
- "hashtags": "#VoiceToVentureBridge #নারীউদ্যোক্তা",
- "colors": {
-  "bg": "#14263F", "ink": "#14263F", "accent": "#EC6B4A", "hot": "#FF8B6B",
-  "soft": "#F0A08A", "gold": "#E3A32B", "paper": "#F7F1E8", "bars": "#34537C"
- }
+ "hashtags": "#VoiceToVentureBridge #PlanInternationalBangladesh #নারীউদ্যোক্তা",
+ "colors": { "paper": "#FAE8DE", "note": "#F6B8B0", "ink": "#1F3A5F", "blue": "#5E82B0", "strap": "#B9341C", "accent": "#EC6B4A", "gold": "#E3A32B" }
 }

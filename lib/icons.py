@@ -8,14 +8,6 @@ ICONS = {
  'phone':  ['M62 22 H138 a12 12 0 0 1 12 12 V166 a12 12 0 0 1 -12 12 H62 a12 12 0 0 1 -12 -12 V34 a12 12 0 0 1 12 -12 Z', '*M88 156 H112'],
  'cart':   ['*M34 108 V62 H136 V108', 'M18 108 H172 L190 76', 'M58 128 a22 22 0 1 0 .1 0 Z', 'M136 128 a22 22 0 1 0 .1 0 Z'],
  'thread': ['M54 34 H146', 'M54 166 H146', 'M70 34 V166', 'M130 34 V166', '*M70 64 L130 78', '*M70 92 L130 106', '*M70 120 L130 134'],
+ 'bangles': ['*M70 40 a48 48 0 1 0 .1 0 Z', 'M106 58 a48 48 0 1 0 .1 0 Z', '*M142 76 a48 48 0 1 0 .1 0 Z'],
+ 'ribbon': ['*M22 110 c 32 -64 70 58 102 0 s 40 -44 54 -14'],
 }
-# goods shown above the road in the "route" graphic: (width, height, svg)
-def goods(name, c):
-    a, i, g = c['accent'], c['ink'], c['gold']
-    if name == 'bangles':
-        return 492, 250, ''.join(f'<circle class="pop" cx="{x}" cy="125" r="112" stroke="{col}" stroke-width="26"/>' for x, col in ((126, a), (246, i), (366, g)))
-    if name == 'ribbon':
-        return 370, 250, f'<path class="draw" pathLength="1" d="M14 145 c 60 -120 130 110 190 0 s 110 -70 150 -20" stroke="{a}" stroke-width="30"/>'
-    if name in ICONS:
-        return 250, 250, '<g transform="scale(1.25)">' + ''.join(f'<path class="draw" pathLength="1" d="{p.lstrip("*")}" stroke="{a if p[0] == "*" else i}" stroke-width="11"/>' for p in ICONS[name]) + '</g>'
-    return None

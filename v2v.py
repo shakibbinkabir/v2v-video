@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V2V video kit. One interview in, one 9:16 reel out.
 
+  python v2v.py setup                      first time on a computer: get what is missing, then check everything
   python v2v.py doctor                     check this computer, the key and the videos
   python v2v.py prep <video>               sound, contact sheets and facts about the video
   python v2v.py transcribe <video> --consent   timed Bangla + English transcript (sends the sound to Gemini)
@@ -8,14 +9,15 @@
   python v2v.py pauses <video> 17.8-18.3 ...   quiet moments: safe places to cut
   python v2v.py build <video>              cut picture and voice, write the graphics (reads work/<video>/reel.json)
   python v2v.py audit <video> --consent    Gemini listens to the finished voice cut and reports clipped words
-  python v2v.py render <video>             the finished draft, cover, post text and check sheets
+  python v2v.py render <video>             the finished draft, cover, post text, story, transcript and check sheets
+  python v2v.py texts <video>              only the text files again, after a wording change
 """
-import json, re, shutil, subprocess, sys
+import hashlib, json, re, shutil, subprocess, sys, urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 for s in (sys.stdout, sys.stderr): s.reconfigure(encoding='utf-8', errors='replace')          # Bangla prints on Windows too
 from lib import compose as C, cut as K, gemini as G
-from lib.util import FPS, ROOT, HYPERFRAMES, die, env, ff, ff_log, gemini_key, hyperframes, load, probe, save, slugs, work
+from lib.util import FPS, HYPERFRAMES, MATTE_FILE, MATTE_SHA, MATTE_URL, ROOT, die, env, ff, ff_log, gemini_key, hyperframes, load, probe, save, slugs, work
 
 def doctor(*_):
     ok = True
@@ -28,12 +30,24 @@ def doctor(*_):
     if n and shutil.which('npx'): row(hyperframes(['--version'], ROOT).returncode == 0, f'renderer ({HYPERFRAMES}; downloads itself the first time)', 'check the internet connection and run doctor again')
     print('Gemini key'); row(gemini_key(), '.env has a key', 'copy .env.example to .env and paste the key after GEMINI_API_KEY= (docs/GEMINI_KEY.md)')
     row(env('GEMINI_BILLING').lower() in ('yes', 'true', '1'), 'GEMINI_BILLING=yes (billing is on for this key)', 'a free key must not be used for personal stories; see docs/GEMINI_KEY.md')
-    print('Bangla font')
-    own = list((ROOT / 'fonts').glob('*.[tow][tof]*')); dirs = [Path('C:/Windows/Fonts'), Path('/System/Library/Fonts'), Path('/Library/Fonts'), Path('/usr/share/fonts'), Path.home() / '.fonts', Path.home() / '.local/share/fonts', Path.home() / 'Library/Fonts']
-    hit = own or [f for x in dirs if x.exists() for f in x.rglob('*') if re.search(r'nirmala|bengali|kohinoorbangla|bangla sangam|bangla mn', f.name, re.I)][:1]
-    row(hit, 'Bangla font: ' + (hit[0].name if hit else 'none'), 'put a Regular and a Bold Bangla .ttf in fonts/ (fonts/README.md)')
+    print('Cut-out model'); row(MATTE_FILE.exists(), 'background remover (176 MB, runs on this computer)', 'python v2v.py setup')
+    print('Brand'); b = load(ROOT / 'brand/brand.json'); [row((ROOT / 'brand' / b[k]).exists(), f'brand/{b[k]}', 'put the logo file back') for k in ('logo', 'partner_logo')]
     print('Videos'); vs = slugs(); row(vs, f'{len(vs)} in input/', 'put interview videos in the input folder'); [print(f'          {s}   ({p.name})') for s, p in vs.items()]
     print('\nReady.' if ok else '\nFix the MISS lines, then run doctor again.'); sys.exit(0 if ok else 1)
+
+def setup(*_):
+    """everything a new computer needs, apart from the programs and the key"""
+    if not MATTE_FILE.exists():
+        MATTE_FILE.parent.mkdir(parents=True, exist_ok=True); part = MATTE_FILE.with_suffix('.part'); print('downloading the background remover (176 MB, once)...', flush=True); h = hashlib.sha256()
+        try:
+            with urllib.request.urlopen(MATTE_URL, timeout=60) as q, open(part, 'wb') as f:
+                while b := q.read(1 << 20): f.write(b); h.update(b)
+        except OSError as e: part.unlink(missing_ok=True); die(f'the download failed ({e}). Check the internet and run setup again.')
+        if h.hexdigest() != MATTE_SHA: part.unlink(); die('the downloaded file is damaged. Run setup again.')
+        part.replace(MATTE_FILE); print('  saved')
+    env_file = ROOT / '.env'
+    if not env_file.exists(): shutil.copy(ROOT / '.env.example', env_file); print('made an empty .env: paste the Gemini key into it, or replace it with the .env from the old computer')
+    doctor()
 
 def prep(slug, *_):
     d = work(slug); src = slugs().get(slug) or die('put the video in input/'); i = probe(src)
@@ -79,9 +93,27 @@ def audit(slug, *flags):
     consent(flags); d = work(slug); (d / 'assets/voice.wav').exists() or die('run build first'); m, es = G.audit(d); print(f'checked by {m}')
     for x in es: print(f"{x['s']:5.1f}-{x['e']:5.1f}  {x['bn']} || {x['en']}" + (f"   !! {x['problem']}" if x['problem'] else ''))
 
+def texts(slug, *_):
+    """the written files that go with the reel: post caption, story, transcript"""
+    d = work(slug); reel = load(d / 'reel.json', 'Write it first.'); c = load(d / 'cut.json', 'Run build first.'); O = ROOT / 'output' / slug; O.mkdir(parents=True, exist_ok=True)
+    tags = reel.get('hashtags', load(ROOT / 'brand/brand.json').get('hashtags', '')); clock = lambda t: f'{int(t) // 60:02d}:{int(t) % 60:02d}'; start = {x['id']: x['t'] for x in c['segs']}
+    if reel.get('post'): (O / f'{slug}_post.txt').write_text(reel['post'].rstrip() + '\n\n' + tags + '\n', encoding='utf-8')
+    if reel.get('story'): (O / f'{slug}_story.txt').write_text(reel['story'].rstrip() + '\n', encoding='utf-8')
+    t = [reel['name'], '', '== রিলের কথা | What is said in the reel ==', '']
+    for s in reel['segments']:
+        for x in s.get('captions', []): t += [f"[{clock(start[s['id']] + x.get('at', 0))}] {s.get('strap', reel['name'].split(',')[0])}: {x['bn'].replace('|', ' ').replace('*', '')}", f"        {x.get('en', '')}"]
+    if (d / 'transcript.json').exists():
+        t += ['', '', '== পুরো সাক্ষাৎকার | The full interview ==', 'For the team only: it may hold private details. Made by machine, so a Bangla speaker should check it.', '']; who = None
+        for r in load(d / 'transcript.json'):
+            if r['who'] != who: who = r['who']; t += ['', f"[{clock(r['s'])}] " + ('প্রশ্ন | Interviewer' if who == 'interviewer' else reel['name'].split(',')[0])]
+            t.append(f"  {r['bn']}  |  {r['en']}" + ('' if r['sure'] else '  (?)'))
+    (O / f'{slug}_transcript.txt').write_text('\n'.join(t) + '\n', encoding='utf-8')
+
 def render(slug, *_):
     d = work(slug); cutd = load(d / 'cut.json', 'Run build first.'); reel = load(d / 'reel.json'); print('rendering, this takes a few minutes...', flush=True); pic = d / 'picture.mp4'; pic.unlink(missing_ok=True)
-    r = hyperframes(['render', '-o', 'picture.mp4'], d)
+    for _ in range(2):                                   # a busy computer can make the first try time out
+        r = hyperframes(['render', '-o', 'picture.mp4'], d)
+        if pic.exists(): break
     if not pic.exists(): die('the render failed:\n' + (r.stdout + r.stderr)[-1500:])
     O = ROOT / 'output' / slug; O.mkdir(parents=True, exist_ok=True); out = O / f'{slug}_DRAFT.mp4'; sfx = json.loads((d / 'sfx.json').read_text()); ins = []; fs = ['[0]aformat=channel_layouts=stereo[v]']
     for j, (n, t, db) in enumerate(sfx, 1):
@@ -90,19 +122,19 @@ def render(slug, *_):
     log = ff_log('-i', d / 'assets/mix.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json', '-f', 'null', '-'); m = json.loads(log[log.rindex('{'):log.rindex('}') + 1])
     ff('-i', d / 'assets/mix.wav', '-af', f"loudnorm=I=-14:TP=-1.5:LRA=9:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", '-ar', 48000, d / 'assets/master.wav')
     ff('-i', pic, '-i', d / 'assets/master.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', 17, '-maxrate', '12M', '-bufsize', '24M', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', out)
-    ff('-i', out, '-frames:v', 1, '-q:v', 2, O / f'{slug}_cover.jpg')
-    if reel.get('post'): (O / f'{slug}_post.txt').write_text(reel['post'].rstrip() + '\n\n' + reel.get('hashtags', load(ROOT / 'brand/brand.json').get('hashtags', '')) + '\n', encoding='utf-8')
+    ff('-ss', reel.get('cover', 0), '-i', out, '-frames:v', 1, '-q:v', 2, O / f'{slug}_cover.jpg')
+    texts(slug)
     total = round(cutd['total'] * FPS); starts = [round(s['t'] * FPS) for s in cutd['segs'][1:]] + [round(cutd['speech'] * FPS)]
     def sheet(frames, name, cols):
-        fr = sorted({min(max(0, f), total - 1) for f in frames}); sel = '+'.join(rf'eq(n\,{f})' for f in fr); ff('-i', out, '-vf', f'select={sel},scale=250:-2,crop=250:365:0:45,tile={cols}x{-(-len(fr) // cols)}:padding=4', '-fps_mode', 'passthrough', '-frames:v', 1, d / name)
+        fr = sorted({min(max(0, f), total - 1) for f in frames}); sel = '+'.join(rf'eq(n\,{f})' for f in fr); ff('-i', out, '-vf', f'select={sel},scale=250:-2,crop=250:390:0:25,tile={cols}x{-(-len(fr) // cols)}:padding=4', '-fps_mode', 'passthrough', '-frames:v', 1, d / name)
     sheet([0] + [x for s in starts for x in (s - 1, s, s + 2)], 'check_cuts.jpg', 8); sheet(range(0, total, max(1, total // 40)), 'check_all.jpg', 8)
     log = ff_log('-i', out, '-af', 'ebur128=peak=true', '-vf', 'blackdetect=d=0.1:pix_th=0.05', '-f', 'null', '-'); i = probe(out); black = re.findall(r'black_start:([\d.]+)', log)
     print(f"{i['w']}x{i['h']}, {i['dur']:.1f}s, {out.stat().st_size / 1e6:.0f} MB, loudness {re.findall(r'I:\s+(-?[\d.]+) LUFS', log)[-1]} LUFS (target -14), peak {re.findall(r'Peak:\s+(-?[\d.]+)', log)[-1]} dBFS" + (f', BLACK at {black}' if black else ''))
     print(f'look at these before showing the user:\n  work/{slug}/check_cuts.jpg  (the frame before, on and after every cut)\n  work/{slug}/check_all.jpg   (the whole reel)\nfiles: ' + ', '.join(p.relative_to(ROOT).as_posix() for p in sorted(O.iterdir())))
 
-CMDS = {f.__name__: f for f in (doctor, prep, transcribe, look, pauses, build, audit, render)}
+CMDS = {f.__name__: f for f in (setup, doctor, prep, transcribe, look, pauses, build, audit, texts, render)}
 if __name__ == '__main__':
     a = sys.argv[1:]
     if not a or a[0] not in CMDS: sys.exit(__doc__)
-    if a[0] != 'doctor' and len(a) < 2: die(f'which video? Found: {", ".join(slugs()) or "nothing in input/"}')
+    if a[0] not in ('doctor', 'setup') and len(a) < 2: die(f'which video? Found: {", ".join(slugs()) or "nothing in input/"}')
     CMDS[a[0]](*a[1:])

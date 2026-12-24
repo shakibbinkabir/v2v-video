@@ -16,7 +16,7 @@ Read this before the first video. A reel can be copied forever, so these rules c
 - **Keep private things private**: exact income, home address, phone number, children's names, health details.
 - **Passers-by did not agree.** Keep their faces out of the frame.
 - **The teenagers** are credited as a group, not by name, and stay out of frame unless their consent covers it.
-- **Partner and funder names or logos** go on screen only with their written permission.
+- **Partner and funder names or logos** go on screen only with their permission. Plan International's logo and name are part of this design because Plan funded the project; use them for this project's reels only.
 
 ## Before you post
 1. A Bangla speaker watches the whole reel with sound and checks every caption.

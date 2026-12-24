@@ -3,9 +3,12 @@ import json, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FPS, W, H, WIN_W, WIN_H = 30, 1080, 1920, 1080, 860          # the picture window inside the 9:16 frame
+FPS, W, H, WIN_W, WIN_H = 30, 1080, 1920, 980, 900           # the torn-paper photo inside the 9:16 frame
 HYPERFRAMES = 'hyperframes@0.8.159'                           # pinned: every machine renders the same way
 VIDEO_EXT = {'.mp4', '.mov', '.m4v', '.mkv', '.webm', '.avi'}
+MATTE_FILE = Path.home() / '.cache/hyperframes/background-removal/models/u2net_human_seg.onnx'      # where the renderer looks for it
+MATTE_URL = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net_human_seg.onnx'
+MATTE_SHA = '01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c'
 DEFAULT_MODELS = 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite'
 
 def die(msg):
